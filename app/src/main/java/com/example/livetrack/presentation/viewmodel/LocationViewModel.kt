@@ -84,24 +84,27 @@ class LocationViewModel @Inject constructor(
             locationRepository.trackLocation().catch { exception ->
                 _isTracking.value = false
                 // Handle tracking error
-            }.collect { location ->
-                _locations.value += location
+            }
+                .collect { location ->
 
-                if (location.hasAccuracy() && location.accuracy <= MAX_ACCURACY_METERS) {
-                    previousLocation?.let { previous ->
+                    _locations.value += location
 
-                        val distance = previous.distanceTo(location)
+                    if (
+                        location.hasAccuracy() &&
+                        location.accuracy <= MAX_ACCURACY_METERS
+                    ) {
+                        previousLocation?.let { previous ->
 
-                        // Ignore tiny GPS fluctuations
-                        if (distance >= 3f) {
-                            _totalDistanceMeters.value += distance
-                            previousLocation = location
+                            val distance = previous.distanceTo(location)
+
+                            if (distance >= 3f) {
+                                _totalDistanceMeters.value += distance
+                            }
                         }
-                    } ?: run {
+
                         previousLocation = location
                     }
                 }
-            }
         }
     }
 
