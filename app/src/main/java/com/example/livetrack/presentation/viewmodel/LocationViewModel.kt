@@ -1,5 +1,5 @@
-package com.example.livetrack.presentation.viewmodel
 
+package com.example.livetrack.presentation.viewmodel
 
 import android.location.Location
 import androidx.lifecycle.ViewModel
@@ -7,13 +7,14 @@ import androidx.lifecycle.viewModelScope
 import com.example.livetrack.data.repository.LocationRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.launch
-
 
 @HiltViewModel
 class LocationViewModel @Inject constructor(
@@ -27,20 +28,21 @@ class LocationViewModel @Inject constructor(
     val isTracking = _isTracking.asStateFlow()
 
     private val _locations = MutableStateFlow<List<Location>>(emptyList())
-    val locations = _locations.asStateFlow()
-
+    val locations: StateFlow<List<Location>> = _locations.asStateFlow()
 
     private val _totalDistanceMeters = MutableStateFlow(0f)
     val totalDistanceMeters = _totalDistanceMeters.asStateFlow()
 
     private var previousLocation: Location? = null
 
-    private companion object {
-        private const val MAX_ACCURACY_METERS = 100f
-    }
-
     private var trackingJob: Job? = null
 
+    private companion object {
+        private const val MAX_ACCURACY_METERS = 20f
+        private const val MIN_DISTANCE_METERS = 3f
+    }
+
+    // Fetch standalone current location
     fun fetchCurrentLocation() {
         viewModelScope.launch {
             _uiState.value = LocationUiState(isLoading = true)
@@ -73,34 +75,59 @@ class LocationViewModel @Inject constructor(
         }
     }
 
-
+    // Start live tracking
     fun startTracking() {
         if (_isTracking.value) return
 
         trackingJob = viewModelScope.launch {
-            _isTracking.value = true
-            _locations.value = emptyList()
 
-            locationRepository.trackLocation().catch { exception ->
-                _isTracking.value = false
-                // Handle tracking error
-            }
+            _isTracking.value = true
+
+            // Reset previous tracking session
+            _locations.value = emptyList()
+            _totalDistanceMeters.value = 0f
+            previousLocation = null
+
+            locationRepository.trackLocation()
+                .catch { exception ->
+
+                    if (exception is CancellationException) {
+                        throw exception
+                    }
+
+                    _uiState.value = LocationUiState(
+                        errorMessage = exception.message
+                            ?: "Location tracking failed."
+                    )
+                }
+                .onCompletion {
+                    _isTracking.value = false
+                    previousLocation = null
+                }
                 .collect { location ->
 
-                    _locations.value += location
-
+                    // Reject inaccurate locations
                     if (
-                        location.hasAccuracy() &&
-                        location.accuracy <= MAX_ACCURACY_METERS
+                        !location.hasAccuracy() ||
+                        location.accuracy > MAX_ACCURACY_METERS
                     ) {
-                        previousLocation?.let { previous ->
+                        return@collect
+                    }
 
-                            val distance = previous.distanceTo(location)
+                    // Store every accurate tracking sample
+                    _locations.value = _locations.value + location
 
-                            if (distance >= 3f) {
-                                _totalDistanceMeters.value += distance
-                            }
-                        }
+                    val previous = previousLocation
+
+                    if (previous == null) {
+                        previousLocation = location
+                        return@collect
+                    }
+
+                    val distance = previous.distanceTo(location)
+
+                    if (distance >= MIN_DISTANCE_METERS) {
+                        _totalDistanceMeters.value += distance
 
                         previousLocation = location
                     }
@@ -108,9 +135,12 @@ class LocationViewModel @Inject constructor(
         }
     }
 
+    // Stop live tracking
     fun stopTracking() {
         trackingJob?.cancel()
         trackingJob = null
+
         _isTracking.value = false
+        previousLocation = null
     }
 }

@@ -87,7 +87,10 @@ fun LocationScreen(
         LiveMap(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(300.dp)
+                .height(300.dp),
+            latitude = locations.lastOrNull()?.latitude ?: uiState.latitude,
+            longitude = locations.lastOrNull()?.longitude ?: uiState.longitude,
+            locations = locations
         )
 
         // Current Location Section
