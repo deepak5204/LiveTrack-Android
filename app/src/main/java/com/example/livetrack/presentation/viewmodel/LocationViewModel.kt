@@ -38,7 +38,7 @@ class LocationViewModel @Inject constructor(
     private var trackingJob: Job? = null
 
     private companion object {
-        private const val MAX_ACCURACY_METERS = 20f
+        private const val MAX_ACCURACY_METERS = 10f
         private const val MIN_DISTANCE_METERS = 3f
     }
 
