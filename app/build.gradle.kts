@@ -66,4 +66,6 @@ dependencies {
     implementation(libs.maplibre)
 
     implementation(libs.androidx.lifecycle.runtime.compose)
+
+    implementation(libs.androidx.compose.material.icons.extended)
 }
