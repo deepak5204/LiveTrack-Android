@@ -1,4 +1,3 @@
-
 package com.example.livetrack.presentation.viewmodel
 
 import android.location.Location
@@ -39,7 +38,7 @@ class LocationViewModel @Inject constructor(
 
     private companion object {
         private const val MAX_ACCURACY_METERS = 10f
-        private const val MIN_DISTANCE_METERS = 3f
+        private const val MIN_DISTANCE_METERS = 5f
     }
 
     // Fetch standalone current location
@@ -88,50 +87,42 @@ class LocationViewModel @Inject constructor(
             _totalDistanceMeters.value = 0f
             previousLocation = null
 
-            locationRepository.trackLocation()
-                .catch { exception ->
+            locationRepository.trackLocation().catch { exception ->
 
-                    if (exception is CancellationException) {
-                        throw exception
-                    }
-
-                    _uiState.value = LocationUiState(
-                        errorMessage = exception.message
-                            ?: "Location tracking failed."
-                    )
+                if (exception is CancellationException) {
+                    throw exception
                 }
-                .onCompletion {
-                    _isTracking.value = false
-                    previousLocation = null
+
+                _uiState.value = LocationUiState(
+                    errorMessage = exception.message ?: "Location tracking failed."
+                )
+            }.onCompletion {
+                _isTracking.value = false
+                previousLocation = null
+            }.collect { location ->
+
+                // Reject inaccurate locations
+                if (!location.hasAccuracy() || location.accuracy > MAX_ACCURACY_METERS) {
+                    return@collect
                 }
-                .collect { location ->
 
-                    // Reject inaccurate locations
-                    if (
-                        !location.hasAccuracy() ||
-                        location.accuracy > MAX_ACCURACY_METERS
-                    ) {
-                        return@collect
-                    }
 
-                    // Store every accurate tracking sample
+                val previous = previousLocation
+
+                if (previous == null) {
+                    previousLocation = location
+                    _locations.value = listOf(location)
+                    return@collect
+                }
+
+                val distance = previous.distanceTo(location)
+
+                if (distance >= MIN_DISTANCE_METERS) {
                     _locations.value = _locations.value + location
-
-                    val previous = previousLocation
-
-                    if (previous == null) {
-                        previousLocation = location
-                        return@collect
-                    }
-
-                    val distance = previous.distanceTo(location)
-
-                    if (distance >= MIN_DISTANCE_METERS) {
-                        _totalDistanceMeters.value += distance
-
-                        previousLocation = location
-                    }
+                    _totalDistanceMeters.value += distance
+                    previousLocation = location
                 }
+            }
         }
     }
 
