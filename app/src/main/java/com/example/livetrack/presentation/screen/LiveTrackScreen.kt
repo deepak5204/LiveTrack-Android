@@ -12,13 +12,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -54,14 +50,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.livetrack.presentation.components.LiveMap
-import com.example.livetrack.presentation.viewmodel.LocationUiState
+import com.example.livetrack.presentation.components.LocationAction
 import com.example.livetrack.presentation.viewmodel.LocationViewModel
 import kotlin.math.roundToInt
 
-private enum class LocationAction {
-    FETCH_LOCATION,
-    START_TRACKING
-}
+
 
 @Composable
 fun LocationScreen(
