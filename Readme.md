@@ -146,7 +146,7 @@ The project helped me understand that reliable location tracking involves more t
 ## Future Improvements
 - Background location tracking.
 - Tracking session history.
-- Saving and displaying previously travelled routes.
+- Saving and displaying previously traveled routes.
 - Improving route accuracy and handling GPS outliers.
 
 
