@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.example.livetrack.presentation.navigation.AppNavigation
 import com.example.livetrack.presentation.screen.LocationScreen
 import com.example.livetrack.presentation.viewmodel.LocationViewModel
 import com.example.livetrack.ui.theme.LiveTrackTheme
@@ -23,9 +24,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             LiveTrackTheme {
-                val locationViewModel: LocationViewModel = hiltViewModel()
-
-                LocationScreen(viewModel = locationViewModel)
+                AppNavigation()
             }
         }
     }
