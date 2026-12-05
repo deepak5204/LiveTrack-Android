@@ -6,7 +6,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.livetrack.presentation.screen.HomeScreen
-import com.example.livetrack.presentation.screen.LocationScreen
+import com.example.livetrack.presentation.screen.LiveTrackScreen
 import com.example.livetrack.presentation.viewmodel.LocationViewModel
 
 @Composable
@@ -30,7 +30,7 @@ fun AppNavigation() {
         }
 
         composable(ScreenRoute.Tracking.route) {
-            LocationScreen(
+            LiveTrackScreen(
                 viewModel = viewModel
             )
         }

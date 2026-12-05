@@ -57,7 +57,7 @@ import kotlin.math.roundToInt
 
 
 @Composable
-fun LocationScreen(
+fun LiveTrackScreen(
     viewModel: LocationViewModel
 ) {
     val context = LocalContext.current
